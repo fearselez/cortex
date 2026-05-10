@@ -9,6 +9,7 @@ import { renderSchedule } from './pages/schedule.js';
 import { renderTraining } from './pages/training.js';
 import { renderGoals } from './pages/goals.js';
 import { renderNutrition } from './pages/nutrition.js';
+import { renderWhy } from './pages/why.js';
 import { renderSprint } from './pages/sprint.js';
 import { renderFinance } from './pages/finance.js';
 import { renderRules } from './pages/rules.js';
@@ -22,6 +23,7 @@ registerRoute('/schedule', renderSchedule);
 registerRoute('/training', renderTraining);
 registerRoute('/goals', renderGoals);
 registerRoute('/nutrition', renderNutrition);
+registerRoute('/why', renderWhy);
 registerRoute('/sprint', renderSprint);
 registerRoute('/finance', renderFinance);
 registerRoute('/rules', renderRules);
@@ -30,10 +32,10 @@ registerRoute('/emergency', renderEmergency);
 registerRoute('/settings', renderSettings);
 registerRoute('/onboarding', renderOnboarding);
 
-// --- "More" menu state ---
+// --- More menu state ---
 let moreMenuOpen = false;
 
-// --- Bottom Navigation (5 tabs) ---
+// --- Bottom Navigation ---
 function renderNav() {
   const nav = document.createElement('nav');
   nav.className = 'nav';
@@ -63,18 +65,18 @@ function renderNav() {
   more.style.cssText = 'display:none;position:fixed;bottom:calc(var(--nav-h) + var(--safe-b));left:0;right:0;z-index:99;padding:8px 16px;';
   more.innerHTML = `
     <div class="card card--glass stack--sm" style="padding:8px 0;">
+      <a class="nav-more-item" onclick="window.__goMore('/why')">🔥 Для чого це все</a>
+      <a class="nav-more-item" onclick="window.__goMore('/schedule')">📅 Розпорядок</a>
       <a class="nav-more-item" onclick="window.__goMore('/sprint')">⚡ Спринт</a>
       <a class="nav-more-item" onclick="window.__goMore('/finance')">💰 Фінанси</a>
       <a class="nav-more-item" onclick="window.__goMore('/rules')">📋 Правила</a>
       <a class="nav-more-item" onclick="window.__goMore('/body')">🏋️ Тіло</a>
-      <a class="nav-more-item" onclick="window.__goMore('/schedule')">📅 Розпорядок</a>
       <a class="nav-more-item" onclick="window.__goMore('/emergency')">🚨 SOS</a>
       <a class="nav-more-item" onclick="window.__goMore('/settings')">⚙️ Налаштування</a>
     </div>
   `;
   document.body.appendChild(more);
 
-  // Style for more items
   const style = document.createElement('style');
   style.textContent = `.nav-more-item{display:block;padding:12px 20px;color:var(--t1);text-decoration:none;font-size:.9rem;cursor:pointer;transition:background .15s;font-family:var(--font)}.nav-more-item:active{background:var(--bg-card-h)}`;
   document.head.appendChild(style);
@@ -98,9 +100,7 @@ function updateNavActive() {
   if (mm) mm.style.display = 'none';
 
   document.querySelectorAll('.nav__item').forEach(item => {
-    const r = item.dataset.route;
-    const isActive = r === route || (r === '/' && route === '/');
-    item.classList.toggle('nav__item--active', isActive);
+    item.classList.toggle('nav__item--active', item.dataset.route === route);
   });
 }
 
@@ -122,7 +122,6 @@ async function init() {
   window.addEventListener('page:mounted', updateNavActive);
   setTimeout(updateNavActive, 50);
 
-  // Close more menu on tap outside
   document.addEventListener('click', (e) => {
     if (moreMenuOpen && !e.target.closest('#more-menu') && !e.target.closest('#nav-more')) {
       moreMenuOpen = false;

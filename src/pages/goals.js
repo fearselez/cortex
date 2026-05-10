@@ -3,6 +3,7 @@
  */
 import { getGoals, addGoal, updateGoal, deleteGoal } from '../db.js';
 import { showToast } from '../utils.js';
+import { createPanel, closePanel, createFab } from '../panel.js';
 
 export async function renderGoals() {
   const goals = await getGoals();
@@ -39,35 +40,35 @@ export async function renderGoals() {
     </div>
   `;
 
+  setTimeout(() => createFab(() => window.__openAddGoal()), 50);
+
   return `
     <div class="page stack">
       <div class="section-header">
         <h2 class="text-lg font-bold">🎯 Цілі</h2>
         <div class="badge badge--accent">${active.length} активних</div>
       </div>
-
       ${active.length > 0 ? `<div class="stack--sm">${active.map(goalCard).join('')}</div>` : `
         <div class="empty"><div class="empty__icon">🎯</div><div class="empty__text">Запиши чого хочеш досягти.<br/>Конкретно. Вимірювано. З дедлайном.</div></div>
       `}
-
       ${done.length > 0 ? `
         <div class="mt-lg">
           <div class="text-sm font-bold text-success mb-sm">✅ Досягнуті (${done.length})</div>
           <div class="stack--sm">${done.map(goalCard).join('')}</div>
         </div>
       ` : ''}
-
-      <!-- Add Goal -->
-      <div class="card card--glass stack--sm">
-        <div class="text-sm font-bold">➕ Нова ціль</div>
-        <input type="text" class="input" id="goal-title" placeholder="Назва цілі" />
-        <textarea class="input" id="goal-desc" placeholder="Опис: чому це важливо, як досягти"></textarea>
-        <input type="date" class="input" id="goal-deadline" />
-        <button class="btn btn--primary" onclick="window.__addGoal()" id="btn-add-goal">+ Додати ціль</button>
-      </div>
     </div>
   `;
 }
+
+window.__openAddGoal = function() {
+  createPanel('add-goal', '➕ Нова ціль', `
+    <input type="text" class="input" id="goal-title" placeholder="Назва цілі" />
+    <textarea class="input" id="goal-desc" placeholder="Опис: чому це важливо, як досягти"></textarea>
+    <input type="date" class="input" id="goal-deadline" />
+    <button class="btn btn--primary" onclick="window.__addGoal()">+ Додати ціль</button>
+  `);
+};
 
 window.__addGoal = async function() {
   const title = document.getElementById('goal-title')?.value?.trim();
@@ -78,6 +79,7 @@ window.__addGoal = async function() {
     deadline: document.getElementById('goal-deadline')?.value || ''
   });
   showToast('Ціль додано! 🎯');
+  closePanel('add-goal');
   await rerender();
 };
 

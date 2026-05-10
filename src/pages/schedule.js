@@ -1,8 +1,9 @@
 /**
  * CORTEX v2 — Schedule Editor Page
  */
-import { getScheduleBlocks, addScheduleBlock, updateScheduleBlock, deleteScheduleBlock } from '../db.js';
+import { getScheduleBlocks, addScheduleBlock, deleteScheduleBlock } from '../db.js';
 import { showToast } from '../utils.js';
+import { createPanel, closePanel, createFab } from '../panel.js';
 
 const ICONS = ['📋','💻','🏋️','🍽','📚','💤','🧘','☕','🚿','🚶','💰','📞','✍️','🎯','🧹'];
 
@@ -26,41 +27,45 @@ export async function renderSchedule() {
       `).join('')
     : `<div class="empty"><div class="empty__icon">📅</div><div class="empty__text">Додай блоки свого розпорядку дня</div></div>`;
 
+  // Setup FAB after render
+  setTimeout(() => {
+    createFab(() => window.__openAddBlock());
+  }, 50);
+
   return `
     <div class="page stack">
       <div class="section-header">
         <h2 class="text-lg font-bold">📅 Розпорядок</h2>
         <div class="badge badge--cyan">${blocks.length} блоків</div>
       </div>
-
       <div class="stack--sm">${blocksHtml}</div>
-
-      <!-- Add Block Form -->
-      <div class="card card--glass stack--sm" id="add-block-form">
-        <div class="text-sm font-bold">➕ Новий блок</div>
-        <div class="flex gap-sm">
-          <div style="flex:1">
-            <label class="input-label">Початок</label>
-            <input type="time" class="input" id="block-time" value="08:00" />
-          </div>
-          <div style="flex:1">
-            <label class="input-label">Кінець</label>
-            <input type="time" class="input" id="block-end" value="09:00" />
-          </div>
-        </div>
-        <div>
-          <label class="input-label">Іконка</label>
-          <div class="flex gap-sm" style="flex-wrap:wrap;" id="icon-picker">
-            ${ICONS.map((ic, i) => `<button class="option-btn ${i === 0 ? 'option-btn--selected' : ''}" data-icon="${ic}" onclick="window.__pickIcon(this)" style="flex:0;min-width:42px;padding:8px">${ic}</button>`).join('')}
-          </div>
-        </div>
-        <input type="text" class="input" id="block-title" placeholder="Назва (напр. Тренування)" />
-        <input type="text" class="input" id="block-desc" placeholder="Опис (необов'язково)" />
-        <button class="btn btn--primary" onclick="window.__addBlock()" id="btn-add-block">+ Додати блок</button>
-      </div>
     </div>
   `;
 }
+
+window.__openAddBlock = function() {
+  createPanel('add-block', '➕ Новий блок', `
+    <div class="flex gap-sm">
+      <div style="flex:1">
+        <label class="input-label">Початок</label>
+        <input type="time" class="input" id="block-time" value="08:00" />
+      </div>
+      <div style="flex:1">
+        <label class="input-label">Кінець</label>
+        <input type="time" class="input" id="block-end" value="09:00" />
+      </div>
+    </div>
+    <div>
+      <label class="input-label">Іконка</label>
+      <div class="flex gap-sm" style="flex-wrap:wrap;" id="icon-picker">
+        ${ICONS.map((ic, i) => `<button class="option-btn ${i === 0 ? 'option-btn--selected' : ''}" data-icon="${ic}" onclick="window.__pickIcon(this)" style="flex:0;min-width:42px;padding:8px">${ic}</button>`).join('')}
+      </div>
+    </div>
+    <input type="text" class="input" id="block-title" placeholder="Назва (напр. Тренування)" />
+    <input type="text" class="input" id="block-desc" placeholder="Опис (необов'язково)" />
+    <button class="btn btn--primary" onclick="window.__addBlock()" id="btn-add-block">+ Додати блок</button>
+  `);
+};
 
 window.__pickIcon = function(btn) {
   document.querySelectorAll('#icon-picker .option-btn').forEach(b => b.classList.remove('option-btn--selected'));
@@ -68,17 +73,17 @@ window.__pickIcon = function(btn) {
 };
 
 window.__addBlock = async function() {
-  const time = document.getElementById('block-time')?.value;
-  const endTime = document.getElementById('block-end')?.value;
   const title = document.getElementById('block-title')?.value?.trim();
-  const description = document.getElementById('block-desc')?.value?.trim() || '';
-  const icon = document.querySelector('#icon-picker .option-btn--selected')?.dataset?.icon || '📋';
-
   if (!title) { showToast('Введи назву блоку!'); return; }
-  if (!time) { showToast('Встанови час!'); return; }
-
-  await addScheduleBlock({ time, endTime, title, description, icon });
+  await addScheduleBlock({
+    time: document.getElementById('block-time')?.value || '08:00',
+    endTime: document.getElementById('block-end')?.value || '09:00',
+    title,
+    description: document.getElementById('block-desc')?.value?.trim() || '',
+    icon: document.querySelector('#icon-picker .option-btn--selected')?.dataset?.icon || '📋'
+  });
   showToast('Блок додано! 📅');
+  closePanel('add-block');
   await rerender();
 };
 

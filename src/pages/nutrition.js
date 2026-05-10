@@ -1,9 +1,9 @@
 /**
  * CORTEX v2 — Nutrition Page
- * Allowed foods + recipes & Forbidden foods
  */
 import { getMeals, addMeal, deleteMeal } from '../db.js';
 import { showToast } from '../utils.js';
+import { createPanel, closePanel, createFab } from '../panel.js';
 
 const MEAL_CATEGORIES = ['сніданок', 'обід', 'вечеря', 'перекус', 'напій'];
 
@@ -30,48 +30,27 @@ export async function renderNutrition() {
     </div>
   `;
 
+  setTimeout(() => createFab(() => window.__openAddMeal()), 50);
+
   return `
     <div class="page stack">
       <h2 class="text-lg font-bold">🥗 Харчування</h2>
 
-      <!-- Tabs -->
       <div class="tabs" id="nutrition-tabs">
         <button class="tab tab--active" data-tab="allowed" onclick="window.__nutritionTab('allowed')">✅ Можна їсти</button>
         <button class="tab" data-tab="forbidden" onclick="window.__nutritionTab('forbidden')">🚫 Заборонено</button>
-        <button class="tab" data-tab="add" onclick="window.__nutritionTab('add')">➕ Додати</button>
       </div>
 
-      <!-- Allowed -->
       <div id="tab-allowed">
         ${allowed.length > 0
           ? `<div class="stack--sm">${allowed.map(mealCard).join('')}</div>`
           : `<div class="empty"><div class="empty__icon">🥗</div><div class="empty__text">Додай страви які тобі можна їсти</div></div>`}
       </div>
 
-      <!-- Forbidden (hidden by default) -->
       <div id="tab-forbidden" style="display:none">
         ${forbidden.length > 0
           ? `<div class="stack--sm">${forbidden.map(mealCard).join('')}</div>`
           : `<div class="empty"><div class="empty__icon">🚫</div><div class="empty__text">Додай продукти які тобі заборонено</div></div>`}
-      </div>
-
-      <!-- Add Form (hidden by default) -->
-      <div id="tab-add" style="display:none">
-        <div class="card card--glass stack--sm">
-          <div class="text-sm font-bold">➕ Нова страва</div>
-          <input type="text" class="input" id="meal-name" placeholder="Назва страви / продукту" />
-          <div class="option-group" id="meal-type-group">
-            <button class="option-btn option-btn--selected" data-val="allowed" onclick="window.__selectMealType(this)">✅ Можна</button>
-            <button class="option-btn" data-val="forbidden" onclick="window.__selectMealType(this)">🚫 Заборонено</button>
-          </div>
-          <select class="input" id="meal-cat">
-            ${MEAL_CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('')}
-          </select>
-          <textarea class="input" id="meal-desc" placeholder="Опис (необов'язково)"></textarea>
-          <textarea class="input" id="meal-recipe" placeholder="Рецепт приготування (покроково)" style="min-height:120px"></textarea>
-          <input type="text" class="input" id="meal-cal" placeholder="Калорії (необов'язково)" />
-          <button class="btn btn--primary" onclick="window.__addMeal()" id="btn-add-meal">+ Додати</button>
-        </div>
       </div>
     </div>
   `;
@@ -81,7 +60,23 @@ window.__nutritionTab = function(tab) {
   document.querySelectorAll('#nutrition-tabs .tab').forEach(t => t.classList.toggle('tab--active', t.dataset.tab === tab));
   document.getElementById('tab-allowed').style.display = tab === 'allowed' ? '' : 'none';
   document.getElementById('tab-forbidden').style.display = tab === 'forbidden' ? '' : 'none';
-  document.getElementById('tab-add').style.display = tab === 'add' ? '' : 'none';
+};
+
+window.__openAddMeal = function() {
+  createPanel('add-meal', '➕ Нова страва', `
+    <input type="text" class="input" id="meal-name" placeholder="Назва страви / продукту" />
+    <div class="option-group" id="meal-type-group">
+      <button class="option-btn option-btn--selected" data-val="allowed" onclick="window.__selectMealType(this)">✅ Можна</button>
+      <button class="option-btn" data-val="forbidden" onclick="window.__selectMealType(this)">🚫 Заборонено</button>
+    </div>
+    <select class="input" id="meal-cat">
+      ${MEAL_CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('')}
+    </select>
+    <textarea class="input" id="meal-desc" placeholder="Опис (необов'язково)"></textarea>
+    <textarea class="input" id="meal-recipe" placeholder="Рецепт приготування (покроково)" style="min-height:120px"></textarea>
+    <input type="text" class="input" id="meal-cal" placeholder="Калорії (необов'язково)" />
+    <button class="btn btn--primary" onclick="window.__addMeal()">+ Додати</button>
+  `);
 };
 
 window.__selectMealType = function(btn) {
@@ -101,6 +96,7 @@ window.__addMeal = async function() {
     calories: document.getElementById('meal-cal')?.value?.trim() || ''
   });
   showToast('Додано! 🥗');
+  closePanel('add-meal');
   await rerender();
 };
 
