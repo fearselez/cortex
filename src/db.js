@@ -1,12 +1,19 @@
 /**
- * CORTEX — Database Layer (Dexie.js / IndexedDB)
- * Local-first. All data lives on device.
+ * CORTEX v2 — Database Layer (Dexie.js / IndexedDB)
+ * Personal Life System. Fill once — reference always.
  */
 import Dexie from 'dexie';
 
 export const db = new Dexie('cortex-db');
 
-db.version(1).stores({
+db.version(2).stores({
+  // --- CORE v2 ---
+  schedule:      '++id, time, dayType',
+  exercises:     '++id, category, name',
+  goals:         '++id, completed',
+  meals:         '++id, type, category',
+
+  // --- v1 (kept) ---
   sprints:       '++id, date, type, completed',
   income:        '++id, date, category',
   rules:         '++id, active',
@@ -17,15 +24,17 @@ db.version(1).stores({
   settings:      'key'
 });
 
-// --- Default Settings ---
+// ========================
+//  SETTINGS
+// ========================
 const DEFAULTS = {
-  rentGoal:        5000,
-  dailyBurn:       20,
-  deadline:        getDefaultDeadline(),
-  sprintDuration:  25,
-  name:            '',
-  onboardingDone:  false,
-  totalXp:         0
+  rentGoal: 5000,
+  dailyBurn: 20,
+  deadline: getDefaultDeadline(),
+  sprintDuration: 25,
+  name: '',
+  onboardingDone: false,
+  totalXp: 0
 };
 
 function getDefaultDeadline() {
@@ -34,7 +43,6 @@ function getDefaultDeadline() {
   return d.toISOString().split('T')[0];
 }
 
-// --- Settings Helpers ---
 export async function getSetting(key) {
   const row = await db.settings.get(key);
   return row ? row.value : DEFAULTS[key];
@@ -51,182 +59,196 @@ export async function getAllSettings() {
   return settings;
 }
 
-// --- Sprint Helpers ---
+// ========================
+//  SCHEDULE (Розпорядок дня)
+// ========================
+export async function addScheduleBlock(block) {
+  return db.schedule.add({
+    time: '08:00',
+    endTime: '09:00',
+    title: '',
+    description: '',
+    icon: '📋',
+    dayType: 'everyday', // everyday | weekday | weekend | custom
+    ...block
+  });
+}
+
+export async function getScheduleBlocks() {
+  return db.schedule.orderBy('time').toArray();
+}
+
+export async function updateScheduleBlock(id, data) {
+  return db.schedule.update(id, data);
+}
+
+export async function deleteScheduleBlock(id) {
+  return db.schedule.delete(id);
+}
+
+export function getCurrentBlock(blocks) {
+  const now = new Date();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+
+  // Find active block (within start-end range)
+  for (let i = 0; i < blocks.length; i++) {
+    const [h, m] = blocks[i].time.split(':').map(Number);
+    const blockStart = h * 60 + m;
+    let blockEnd = blockStart + 60;
+    if (blocks[i].endTime) {
+      const [eh, em] = blocks[i].endTime.split(':').map(Number);
+      blockEnd = eh * 60 + em;
+    }
+    if (nowMin >= blockStart && nowMin < blockEnd) {
+      return { current: blocks[i], index: i, next: blocks[i + 1] || null };
+    }
+  }
+  // No active block — find next upcoming
+  for (let i = 0; i < blocks.length; i++) {
+    const [h, m] = blocks[i].time.split(':').map(Number);
+    if (nowMin < h * 60 + m) return { current: null, index: -1, next: blocks[i] };
+  }
+  return { current: null, index: -1, next: null };
+}
+
+// ========================
+//  EXERCISES (Тренування)
+// ========================
+export async function addExercise(exercise) {
+  return db.exercises.add({
+    name: '',
+    category: 'загальне',
+    description: '',
+    sets: '',
+    reps: '',
+    videoUrl: '',
+    ...exercise
+  });
+}
+
+export async function getExercises() {
+  return db.exercises.orderBy('category').toArray();
+}
+
+export async function getExercisesByCategory(cat) {
+  return db.exercises.where('category').equals(cat).toArray();
+}
+
+export async function updateExercise(id, data) {
+  return db.exercises.update(id, data);
+}
+
+export async function deleteExercise(id) {
+  return db.exercises.delete(id);
+}
+
+// ========================
+//  GOALS (Цілі)
+// ========================
+export async function addGoal(goal) {
+  return db.goals.add({
+    title: '',
+    description: '',
+    deadline: '',
+    progress: 0,
+    completed: 0,
+    steps: [],
+    createdAt: new Date().toISOString(),
+    ...goal
+  });
+}
+
+export async function getGoals() {
+  return db.goals.toArray();
+}
+
+export async function updateGoal(id, data) {
+  return db.goals.update(id, data);
+}
+
+export async function deleteGoal(id) {
+  return db.goals.delete(id);
+}
+
+// ========================
+//  MEALS (Харчування)
+// ========================
+export async function addMeal(meal) {
+  return db.meals.add({
+    name: '',
+    type: 'allowed', // allowed | forbidden
+    category: 'обід',
+    description: '',
+    recipe: '',
+    calories: '',
+    ...meal
+  });
+}
+
+export async function getMeals() {
+  return db.meals.toArray();
+}
+
+export async function getMealsByType(type) {
+  return db.meals.where('type').equals(type).toArray();
+}
+
+export async function updateMeal(id, data) {
+  return db.meals.update(id, data);
+}
+
+export async function deleteMeal(id) {
+  return db.meals.delete(id);
+}
+
+// ========================
+//  v1 HELPERS (kept)
+// ========================
 export async function addSprint(sprint) {
-  const id = await db.sprints.add({
-    date: today(),
-    type: 'regular',
-    task: '',
-    plannedMin: 25,
-    actualMin: 0,
-    completed: false,
-    earnings: 0,
-    xp: 0,
-    ...sprint
-  });
-  return id;
+  return db.sprints.add({ date: today(), type: 'regular', task: '', plannedMin: 25, actualMin: 0, completed: false, earnings: 0, xp: 0, ...sprint });
 }
-
-export async function getTodaySprints() {
-  return db.sprints.where('date').equals(today()).toArray();
-}
-
-// --- Income Helpers ---
-export async function addIncome(entry) {
-  return db.income.add({
-    date: today(),
-    amount: 0,
-    category: 'інше',
-    note: '',
-    ...entry
-  });
-}
-
-export async function getTotalIncome() {
-  const all = await db.income.toArray();
-  return all.reduce((sum, e) => sum + (e.amount || 0), 0);
-}
-
-export async function getTodayIncome() {
-  const entries = await db.income.where('date').equals(today()).toArray();
-  return entries.reduce((sum, e) => sum + (e.amount || 0), 0);
-}
-
-// --- Rules Helpers ---
-export async function getActiveRules() {
-  return db.rules.where('active').equals(1).toArray();
-}
-
-export async function addRule(text) {
-  return db.rules.add({ text, active: 1, createdAt: new Date().toISOString() });
-}
-
+export async function getTodaySprints() { return db.sprints.where('date').equals(today()).toArray(); }
+export async function addIncome(entry) { return db.income.add({ date: today(), amount: 0, category: 'інше', note: '', ...entry }); }
+export async function getTotalIncome() { return (await db.income.toArray()).reduce((s, e) => s + (e.amount || 0), 0); }
+export async function getTodayIncome() { return (await db.income.where('date').equals(today()).toArray()).reduce((s, e) => s + (e.amount || 0), 0); }
+export async function getActiveRules() { return db.rules.where('active').equals(1).toArray(); }
+export async function addRule(text) { return db.rules.add({ text, active: 1, createdAt: new Date().toISOString() }); }
 export async function toggleRuleCheck(ruleId, status) {
   const d = today();
   const existing = await db.ruleChecks.where('[ruleId+date]').equals([ruleId, d]).first();
-  if (existing) {
-    await db.ruleChecks.update(existing.id, { status });
-  } else {
-    await db.ruleChecks.add({ ruleId, date: d, status });
-  }
+  if (existing) await db.ruleChecks.update(existing.id, { status });
+  else await db.ruleChecks.add({ ruleId, date: d, status });
 }
-
-export async function getTodayRuleChecks() {
-  return db.ruleChecks.where('date').equals(today()).toArray();
-}
-
-// --- Body Check Helpers ---
+export async function getTodayRuleChecks() { return db.ruleChecks.where('date').equals(today()).toArray(); }
 export async function setBodyCheck(data) {
   const d = today();
   const existing = await db.bodyChecks.where('date').equals(d).first();
-  if (existing) {
-    await db.bodyChecks.update(existing.id, data);
-  } else {
-    await db.bodyChecks.add({ date: d, ...data });
-  }
+  if (existing) await db.bodyChecks.update(existing.id, data);
+  else await db.bodyChecks.add({ date: d, ...data });
 }
-
-export async function getTodayBodyCheck() {
-  return db.bodyChecks.where('date').equals(today()).first();
-}
-
-// --- Emergency Helpers ---
-export async function logEmergency(result, xp) {
-  return db.emergencies.add({
-    date: today(),
-    timestamp: Date.now(),
-    result,
-    xpEarned: xp
-  });
-}
-
-// --- XP Helpers ---
-export async function addXp(amount) {
-  const current = await getSetting('totalXp');
-  await setSetting('totalXp', (current || 0) + amount);
-  return (current || 0) + amount;
-}
-
+export async function getTodayBodyCheck() { return db.bodyChecks.where('date').equals(today()).first(); }
+export async function logEmergency(result, xp) { return db.emergencies.add({ date: today(), timestamp: Date.now(), result, xpEarned: xp }); }
+export async function addXp(amount) { const c = await getSetting('totalXp'); await setSetting('totalXp', (c || 0) + amount); return (c || 0) + amount; }
 export function getLevel(xp) {
-  const levels = [
-    { level: 7, xp: 5000, name: 'Free Man' },
-    { level: 6, xp: 3500, name: 'Unstoppable' },
-    { level: 5, xp: 2000, name: 'Machine' },
-    { level: 4, xp: 1000, name: 'Hustler' },
-    { level: 3, xp: 500,  name: 'Grinder' },
-    { level: 2, xp: 200,  name: 'Survivor' },
-    { level: 1, xp: 0,    name: 'Recruit' }
-  ];
-  for (const l of levels) {
-    if (xp >= l.xp) return l;
-  }
-  return levels[levels.length - 1];
+  const levels = [{ level: 7, xp: 5000, name: 'Free Man' },{ level: 6, xp: 3500, name: 'Unstoppable' },{ level: 5, xp: 2000, name: 'Machine' },{ level: 4, xp: 1000, name: 'Hustler' },{ level: 3, xp: 500, name: 'Grinder' },{ level: 2, xp: 200, name: 'Survivor' },{ level: 1, xp: 0, name: 'Recruit' }];
+  for (const l of levels) { if (xp >= l.xp) return l; } return levels[levels.length - 1];
 }
+export function getNextLevel(xp) { for (const t of [0,200,500,1000,2000,3500,5000]) { if (xp < t) return t; } return 5000; }
 
-export function getNextLevel(xp) {
-  const levels = [0, 200, 500, 1000, 2000, 3500, 5000];
-  for (const threshold of levels) {
-    if (xp < threshold) return threshold;
-  }
-  return 5000;
-}
-
-// --- Daily Summary ---
-export async function saveDailySummary() {
-  const d = today();
-  const sprints = await getTodaySprints();
-  const todayInc = await getTodayIncome();
-  const rules = await getActiveRules();
-  const ruleChecks = await getTodayRuleChecks();
-  const doneRules = ruleChecks.filter(r => r.status === 'done').length;
-
-  const summary = {
-    date: d,
-    totalSprints: sprints.filter(s => s.completed).length,
-    totalMin: sprints.reduce((s, sp) => s + (sp.actualMin || 0), 0),
-    totalEarned: todayInc,
-    totalXp: sprints.reduce((s, sp) => s + (sp.xp || 0), 0),
-    rulesDone: doneRules,
-    rulesTotal: rules.length
-  };
-
-  const existing = await db.dailySummary.where('date').equals(d).first();
-  if (existing) {
-    await db.dailySummary.update(existing.id, summary);
-  } else {
-    await db.dailySummary.add(summary);
-  }
-}
-
-// --- Streak Calculator ---
 export async function getStreak() {
   const summaries = await db.dailySummary.orderBy('date').reverse().toArray();
   let streak = 0;
   const now = new Date();
   for (let i = 0; i < summaries.length; i++) {
-    const expected = new Date(now);
-    expected.setDate(expected.getDate() - i - (isToday(summaries[0]?.date) ? 0 : 1));
-    const expStr = expected.toISOString().split('T')[0];
-    if (summaries[i]?.date === expStr && summaries[i].totalSprints >= 3) {
-      streak++;
-    } else {
-      break;
-    }
+    const expected = new Date(now); expected.setDate(expected.getDate() - i);
+    if (summaries[i]?.date === expected.toISOString().split('T')[0] && summaries[i].totalSprints >= 1) streak++;
+    else break;
   }
   return streak;
 }
 
-function isToday(dateStr) {
-  return dateStr === today();
-}
-
-// --- Utility ---
-export function today() {
-  return new Date().toISOString().split('T')[0];
-}
-
+export function today() { return new Date().toISOString().split('T')[0]; }
 export function daysUntilDeadline(deadline) {
   const dl = new Date(deadline + 'T23:59:59');
-  const now = new Date();
-  return Math.max(0, Math.ceil((dl - now) / (1000 * 60 * 60 * 24)));
+  return Math.max(0, Math.ceil((dl - new Date()) / (1000 * 60 * 60 * 24)));
 }
