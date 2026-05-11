@@ -16,6 +16,10 @@ import { renderRules } from './pages/rules.js';
 import { renderBody } from './pages/body.js';
 import { renderEmergency } from './pages/emergency.js';
 import { renderSettings, renderOnboarding } from './pages/settings.js';
+import { renderProblems } from './pages/problems.js';
+import { renderSprintHistory } from './pages/sprint-history.js';
+import { renderForbidden } from './pages/forbidden.js';
+import { renderIdeas } from './pages/ideas.js';
 
 // --- Register Routes ---
 registerRoute('/', renderDashboard);
@@ -31,6 +35,10 @@ registerRoute('/body', renderBody);
 registerRoute('/emergency', renderEmergency);
 registerRoute('/settings', renderSettings);
 registerRoute('/onboarding', renderOnboarding);
+registerRoute('/problems', renderProblems);
+registerRoute('/sprint-history', renderSprintHistory);
+registerRoute('/forbidden', renderForbidden);
+registerRoute('/ideas', renderIdeas);
 
 // --- More menu state ---
 let moreMenuOpen = false;
@@ -66,6 +74,9 @@ function renderNav() {
   more.innerHTML = `
     <div class="card card--glass stack--sm" style="padding:8px 0;">
       <a class="nav-more-item" onclick="window.__goMore('/why')">🔥 Для чого це все</a>
+      <a class="nav-more-item" onclick="window.__goMore('/problems')">🔴 Головні проблеми</a>
+      <a class="nav-more-item" onclick="window.__goMore('/forbidden')">🚫 Заборонено</a>
+      <a class="nav-more-item" onclick="window.__goMore('/ideas')">💡 Ідеї</a>
       <a class="nav-more-item" onclick="window.__goMore('/schedule')">📅 Розпорядок</a>
       <a class="nav-more-item" onclick="window.__goMore('/sprint')">⚡ Спринт</a>
       <a class="nav-more-item" onclick="window.__goMore('/finance')">💰 Фінанси</a>

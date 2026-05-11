@@ -59,6 +59,10 @@ export async function renderSprint() {
         🚀 Запустити спринт
       </button>
 
+      <button class="btn btn--ghost" onclick="location.hash='/sprint-history'">
+        📊 Історія спринтів
+      </button>
+
       <button class="btn btn--ghost" onclick="location.hash='/'">
         ← Назад
       </button>

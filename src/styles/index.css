@@ -233,3 +233,15 @@ select.input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xml
 .panel__handle{width:40px;height:4px;border-radius:99px;background:rgba(255,255,255,0.15);margin:0 auto 20px}
 .panel__title{font-size:1rem;font-weight:700;margin-bottom:16px}
 
+/* Problem card */
+.problem-card{padding:16px}
+.problem-card--solved{opacity:.5}
+.problem-card__solution{border-left:2px solid var(--success);padding-left:12px;margin-top:8px}
+
+/* Forbidden card */
+.forbidden-card{padding:16px;border-color:rgba(255,61,113,0.15)}
+.forbidden-card__consequence{border-left:2px solid var(--danger);padding-left:12px}
+
+/* Idea card */
+.idea-card{padding:16px;border-left:3px solid var(--accent)}
+

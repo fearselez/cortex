@@ -24,6 +24,22 @@ db.version(2).stores({
   settings:      'key'
 });
 
+db.version(3).stores({
+  problems:      '++id, solved, priority'
+});
+
+db.version(4).stores({
+  goals:         '++id, completed, goalType'
+});
+
+db.version(5).stores({
+  forbidden:     '++id, active'
+});
+
+db.version(6).stores({
+  ideas:         '++id, createdAt'
+});
+
 // ========================
 //  SETTINGS
 // ========================
@@ -152,6 +168,7 @@ export async function addGoal(goal) {
     deadline: '',
     progress: 0,
     completed: 0,
+    goalType: 'general',
     steps: [],
     createdAt: new Date().toISOString(),
     ...goal
@@ -160,6 +177,10 @@ export async function addGoal(goal) {
 
 export async function getGoals() {
   return db.goals.toArray();
+}
+
+export async function getGoalsByType(type) {
+  return db.goals.where('goalType').equals(type).toArray();
 }
 
 export async function updateGoal(id, data) {
@@ -202,12 +223,98 @@ export async function deleteMeal(id) {
 }
 
 // ========================
+//  PROBLEMS (Головні проблеми)
+// ========================
+export async function addProblem(problem) {
+  return db.problems.add({
+    title: '',
+    description: '',
+    solution: '',
+    priority: 'medium',
+    solved: 0,
+    createdAt: new Date().toISOString(),
+    ...problem
+  });
+}
+
+export async function getProblems() {
+  return db.problems.toArray();
+}
+
+export async function getUnsolvedProblems() {
+  return db.problems.where('solved').equals(0).toArray();
+}
+
+export async function updateProblem(id, data) {
+  return db.problems.update(id, data);
+}
+
+export async function deleteProblem(id) {
+  return db.problems.delete(id);
+}
+
+// ========================
+//  FORBIDDEN (Заборонено)
+// ========================
+export async function addForbidden(item) {
+  return db.forbidden.add({
+    action: '',
+    consequence: '',
+    active: 1,
+    createdAt: new Date().toISOString(),
+    ...item
+  });
+}
+
+export async function getActiveForbidden() {
+  return db.forbidden.where('active').equals(1).toArray();
+}
+
+export async function getAllForbidden() {
+  return db.forbidden.toArray();
+}
+
+export async function updateForbidden(id, data) {
+  return db.forbidden.update(id, data);
+}
+
+export async function deleteForbidden(id) {
+  return db.forbidden.delete(id);
+}
+
+// ========================
+//  IDEAS (Ідеї)
+// ========================
+export async function addIdea(idea) {
+  const now = new Date().toISOString();
+  return db.ideas.add({
+    text: '',
+    createdAt: now,
+    updatedAt: now,
+    ...idea
+  });
+}
+
+export async function getAllIdeas() {
+  return db.ideas.orderBy('id').reverse().toArray();
+}
+
+export async function updateIdea(id, data) {
+  return db.ideas.update(id, { ...data, updatedAt: new Date().toISOString() });
+}
+
+export async function deleteIdea(id) {
+  return db.ideas.delete(id);
+}
+
+// ========================
 //  v1 HELPERS (kept)
 // ========================
 export async function addSprint(sprint) {
   return db.sprints.add({ date: today(), type: 'regular', task: '', plannedMin: 25, actualMin: 0, completed: false, earnings: 0, xp: 0, ...sprint });
 }
 export async function getTodaySprints() { return db.sprints.where('date').equals(today()).toArray(); }
+export async function getAllSprints() { return db.sprints.orderBy('id').reverse().toArray(); }
 export async function addIncome(entry) { return db.income.add({ date: today(), amount: 0, category: 'інше', note: '', ...entry }); }
 export async function getTotalIncome() { return (await db.income.toArray()).reduce((s, e) => s + (e.amount || 0), 0); }
 export async function getTodayIncome() { return (await db.income.where('date').equals(today()).toArray()).reduce((s, e) => s + (e.amount || 0), 0); }
